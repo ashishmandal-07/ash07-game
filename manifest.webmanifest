@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "ash07 — Learning Horse Run",
+  "short_name": "ash07",
+  "description": "Jump through A–Z letters and numbers 1–100 with the ash07 horse runner.",
+  "start_url": "./?source=homescreen",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1222",
+  "theme_color": "#101a30",
+  "icons": [
+    {
+      "src": "./ash07-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./ash07-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
