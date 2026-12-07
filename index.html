@@ -406,9 +406,9 @@
           const swing = Math.sin(stride) * 9;
           const lift = Math.max(0, Math.cos(stride)) * 6;
           const kneeX = anchorX + (foreleg ? 5 : -5) + swing * .4;
-          const kneeY = y + 44;
+          const kneeY = y + 42;
           const footX = anchorX + (foreleg ? 2 : -4) + swing;
-          const footY = y + runner.height - 3 - lift;
+          const footY = y + runner.height - 10 - lift;
 
           ctx.strokeStyle = color;
           ctx.lineWidth = 4;
