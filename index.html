@@ -1,6 +1,4 @@
-<!doctype html>
-<html lang="en">
-<head>
+<!DOCTYPE html><html lang="en"><head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101a30">
@@ -170,6 +168,11 @@
       font-weight: 700;
     }
 
+    .learning-note {
+      color: #ffd36e;
+      font-weight: 800;
+    }
+
     .sr-only {
       position: absolute;
       width: 1px;
@@ -204,18 +207,18 @@
   <main class="game">
     <header class="topbar">
       <div>
-        <p class="eyebrow">A tiny game for your break</p>
+        <p class="eyebrow">A–Z then 1–100 · Learning Run</p>
         <h1>ash<span>07</span></h1>
       </div>
       <div class="scoreboard" aria-label="Game scores">
         <div class="score"><small>SCORE</small><strong id="score">0000</strong></div>
-        <div class="score"><small>BEST</small><strong id="best">0000</strong></div>
+        <div class="score"><small>BEST</small><strong id="best">0654</strong></div>
         <div class="score"><small>LEVEL</small><strong id="level">01</strong></div>
       </div>
     </header>
 
     <div class="game-window">
-      <canvas id="gameCanvas" width="900" height="320" aria-label="ash07 horse runner game. Tap Jump or the game area to leap over obstacles." role="img"></canvas>
+      <canvas id="gameCanvas" width="900" height="320" aria-label="ash07 horse runner. Jump over big letter cards from A to Z, then number cards from 1 to 100." role="img"></canvas>
     </div>
 
     <div class="controls" aria-label="Game controls">
@@ -227,6 +230,7 @@
     </div>
 
     <div class="instructions">
+      <p class="learning-note">Jump each big letter, then count to 100!</p>
       <p class="offline-note">Runs offline · No downloads</p>
     </div>
     <p class="sr-only" id="gameStatus" aria-live="polite">Ready to play. Press Start game to begin.</p>
@@ -258,9 +262,7 @@
       let lastTime = 0;
       let groundOffset = 0;
       let obstacles = [];
-      let learningItems = [];
       let learningIndex = 0;
-      let learningSpawnIn = .4;
       let powerups = [];
       let powerupSpawnIn = 8;
       let shieldRemaining = 0;
@@ -320,9 +322,7 @@
         speed = 240;
         spawnIn = 1.8;
         obstacles = [];
-        learningItems = [];
         learningIndex = 0;
-        learningSpawnIn = .4;
         powerups = [];
         powerupSpawnIn = 8;
         shieldRemaining = 0;
@@ -573,50 +573,34 @@
 
       function drawObstacle(obstacle) {
         const top = groundY - obstacle.height;
-        if (obstacle.type === "hay") {
-          ctx.fillStyle = "#e8b94f";
-          roundedRect(obstacle.x, top, obstacle.width, obstacle.height, 8);
-          ctx.strokeStyle = "#c98a32";
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.moveTo(obstacle.x + 10, top + 5);
-          ctx.lineTo(obstacle.x + 10, groundY - 5);
-          ctx.moveTo(obstacle.x + obstacle.width - 10, top + 5);
-          ctx.lineTo(obstacle.x + obstacle.width - 10, groundY - 5);
-          ctx.stroke();
-          ctx.strokeStyle = "#ffe08a";
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(obstacle.x + 5, top + obstacle.height / 2);
-          ctx.lineTo(obstacle.x + obstacle.width - 5, top + obstacle.height / 2);
-          ctx.stroke();
+        if (obstacle.type === "learning") {
+          const hue = (obstacle.sequenceIndex * 137.5) % 360;
+          const centerX = obstacle.x + obstacle.width / 2;
+          ctx.save();
+          ctx.shadowColor = "rgba(36, 55, 74, .25)";
+          ctx.shadowBlur = 12;
+          ctx.shadowOffsetY = 5;
+          ctx.fillStyle = "hsl(" + hue + ", 82%, 51%)";
+          roundedRect(obstacle.x, top, obstacle.width, obstacle.height, 16);
+          ctx.shadowColor = "transparent";
+          ctx.shadowBlur = 0;
+          ctx.shadowOffsetY = 0;
+          ctx.fillStyle = "#fffdf2";
+          roundedRect(obstacle.x + 5, top + 5, obstacle.width - 10, obstacle.height - 10, 12);
+          ctx.fillStyle = "hsl(" + hue + ", 82%, 51%)";
+          roundedRect(obstacle.x + 11, top + 10, obstacle.width - 22, 8, 4);
+          ctx.fillStyle = "#263b49";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.font = "900 " + (obstacle.label.length > 2 ? 34 : obstacle.label.length > 1 ? 43 : 54) + "px system-ui, sans-serif";
+          ctx.fillText(obstacle.label, centerX, top + 48);
+          ctx.fillStyle = "hsl(" + hue + ", 82%, 37%)";
+          ctx.font = "800 10px system-ui, sans-serif";
+          ctx.fillText(obstacle.sequenceIndex < 26 ? "LETTER" : "NUMBER", centerX, top + 74);
+          ctx.restore();
           return;
         }
 
-        ctx.fillStyle = "#80563c";
-        roundedRect(obstacle.x, top + 7, obstacle.width, 9, 3);
-        roundedRect(obstacle.x, top + 25, obstacle.width, 9, 3);
-        roundedRect(obstacle.x + 3, top, 8, obstacle.height, 3);
-        roundedRect(obstacle.x + obstacle.width - 11, top, 8, obstacle.height, 3);
-        ctx.fillStyle = "#b47b50";
-        roundedRect(obstacle.x + 5, top + 8, 3, 5, 1);
-        roundedRect(obstacle.x + obstacle.width - 9, top + 26, 3, 5, 1);
-      }
-
-      function drawLearningItem(item) {
-        const pillWidth = Math.max(34, item.label.length * 9 + 16);
-        ctx.save();
-        ctx.globalAlpha = .78;
-        ctx.fillStyle = "#fffdf2";
-        roundedRect(item.x, item.y, pillWidth, 25, 12);
-        ctx.strokeStyle = "#79b6a1";
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-        ctx.fillStyle = "#326c61";
-        ctx.font = "700 14px system-ui, sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText(item.label, item.x + pillWidth / 2, item.y + 17);
-        ctx.restore();
       }
 
       function drawPowerup(powerup) {
@@ -733,7 +717,6 @@
         ctx.fill();
 
         clouds.forEach(drawCloud);
-        learningItems.forEach(drawLearningItem);
         ctx.fillStyle = "#86cbb9";
         ctx.fillRect(0, groundY, width, height - groundY);
         ctx.fillStyle = "#569f91";
@@ -785,33 +768,26 @@
           if (cloud.x < -70) cloud.x = width + 60;
         });
 
-        learningItems.forEach((item) => { item.x -= speed * delta * .45; });
-        learningItems = learningItems.filter((item) => item.x > -100);
-        learningSpawnIn -= delta;
-        if (learningSpawnIn <= 0) {
-          learningItems.push({
-            label: learningSequence[learningIndex],
-            x: width + 20,
-            y: 112 + (learningIndex % 4) * 19
-          });
-          learningIndex = (learningIndex + 1) % learningSequence.length;
-          learningSpawnIn = .48;
-        }
-
         obstacles.forEach((obstacle) => { obstacle.x -= speed * delta; });
         obstacles = obstacles.filter((obstacle) => obstacle.x + obstacle.width > -20);
 
-        spawnIn -= delta;
-        if (spawnIn <= 0) {
-          const type = Math.random() < .7 ? "hay" : "fence";
-          const obstacleHeight = type === "hay" ? 34 + Math.random() * 14 : 43 + Math.random() * 8;
-          obstacles.push({
-            x: width + 10,
-            width: type === "hay" ? 38 : 42,
-            height: obstacleHeight,
-            type: type
-          });
-          spawnIn = Math.max(2.4, 700 / speed);
+        if (obstacles.length === 0) {
+          spawnIn -= delta;
+          if (spawnIn <= 0) {
+            const sequenceIndex = learningIndex;
+            obstacles.push({
+              x: width + 10,
+              width: 96,
+              height: 88,
+              collisionHeight: 72,
+              collisionInset: 18,
+              type: "learning",
+              label: learningSequence[sequenceIndex],
+              sequenceIndex: sequenceIndex
+            });
+            learningIndex = (learningIndex + 1) % learningSequence.length;
+            spawnIn = .7;
+          }
         }
 
         powerupSpawnIn -= delta;
@@ -844,9 +820,9 @@
         }
 
         const hit = obstacles.some((obstacle) => (
-          playerBox.right > obstacle.x + 2 &&
-          playerBox.left < obstacle.x + obstacle.width - 2 &&
-          playerBox.bottom > groundY - obstacle.height + 4 &&
+          playerBox.right > obstacle.x + obstacle.collisionInset &&
+          playerBox.left < obstacle.x + obstacle.width - obstacle.collisionInset &&
+          playerBox.bottom > groundY - obstacle.collisionHeight + 4 &&
           playerBox.top < groundY
         ));
         if (hit && shieldRemaining > 0) {
@@ -892,5 +868,6 @@
       requestAnimationFrame(frame);
     })();
   </script>
-</body>
-</html>
+
+
+</body></html>
