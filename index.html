@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101a30">
+  <meta name="description" content="Play ash07, a free offline endless-runner game. Jump over obstacles, beat your high score, and play anywhere without an internet connection.">
+  <meta name="robots" content="index, follow">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="ash07 — Offline Runner Game">
+  <meta property="og:description" content="Jump, dodge obstacles, and beat your best in ash07, a free game that runs offline.">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="ash07 — Offline Runner Game">
+  <meta name="twitter:description" content="Play the free ash07 offline runner game. No downloads or internet needed.">
+  <title>ash07 — Offline Runner Game</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0b1222;
+      color: #f5f7ff;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 28px 16px;
+      background:
+        radial-gradient(ellipse at 50% 0%, #23345b 0, transparent 52%),
+        #0b1222;
+    }
+
+    .game {
+      width: min(100%, 940px);
+      padding: clamp(18px, 4vw, 34px);
+      border: 1px solid #ffffff1a;
+      border-radius: 24px;
+      background: #111b30;
+      box-shadow: 0 24px 80px #02061788;
+    }
+
+    .topbar, .scoreboard, .controls, .instructions {
+      display: flex;
+      align-items: center;
+    }
+
+    .topbar {
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 22px;
+    }
+
+    .eyebrow {
+      margin: 0 0 5px;
+      color: #93a5c7;
+      font-size: .73rem;
+      font-weight: 800;
+      letter-spacing: .17em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.7rem, 5vw, 2.45rem);
+      line-height: 1;
+      letter-spacing: -.055em;
+    }
+
+    h1 span { color: #66e3c4; }
+
+    .scoreboard { gap: 10px; }
+
+    .score {
+      min-width: 90px;
+      padding: 9px 13px;
+      border: 1px solid #ffffff14;
+      border-radius: 12px;
+      background: #ffffff08;
+      text-align: right;
+    }
+
+    .score small {
+      display: block;
+      color: #8fa0bf;
+      font-size: .65rem;
+      font-weight: 800;
+      letter-spacing: .13em;
+    }
+
+    .score strong {
+      display: block;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+      font-size: 1.15rem;
+    }
+
+    .game-window {
+      overflow: hidden;
+      border: 1px solid #8da7bd55;
+      border-radius: 16px;
+      background: #dff5ee;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 900 / 320;
+      touch-action: manipulation;
+      cursor: pointer;
+    }
+
+    .controls {
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    button {
+      min-height: 44px;
+      padding: 0 17px;
+      border: 1px solid #ffffff20;
+      border-radius: 11px;
+      background: #ffffff0b;
+      color: #f5f7ff;
+      font: inherit;
+      font-size: .9rem;
+      font-weight: 750;
+      cursor: pointer;
+      transition: transform .15s ease, background .15s ease, border-color .15s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      border-color: #66e3c488;
+      background: #ffffff14;
+    }
+
+    button:focus-visible {
+      outline: 3px solid #ffd36e;
+      outline-offset: 3px;
+    }
+
+    button.primary {
+      border-color: #66e3c4;
+      background: #66e3c4;
+      color: #10251f;
+    }
+
+    button.primary:hover { background: #8df0d6; }
+
+    .instructions {
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px 20px;
+      margin-top: 18px;
+      color: #9cabc5;
+      font-size: .84rem;
+    }
+
+    .instructions p { margin: 0; }
+    kbd {
+      padding: 3px 7px;
+      border: 1px solid #ffffff2a;
+      border-radius: 6px;
+      background: #ffffff0c;
+      color: #e6ecf8;
+      font: inherit;
+      font-size: .78rem;
+    }
+
+    .offline-note {
+      color: #66e3c4;
+      font-weight: 700;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 520px) {
+      body { padding: 14px 10px; }
+      .game { padding: 16px; border-radius: 18px; }
+      .scoreboard { gap: 6px; }
+      .score { min-width: 69px; padding: 8px; }
+      .score small { font-size: .57rem; }
+      .score strong { font-size: 1rem; }
+      .controls button { flex: 1; padding-inline: 10px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="game">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">A tiny game for your break</p>
+        <h1>ash<span>07</span></h1>
+      </div>
+      <div class="scoreboard" aria-label="Game scores">
+        <div class="score"><small>SCORE</small><strong id="score">0000</strong></div>
+        <div class="score"><small>BEST</small><strong id="best">0000</strong></div>
+      </div>
+    </header>
+
+    <div class="game-window">
+      <canvas id="gameCanvas" width="900" height="320" aria-label="ash07 game. Press Space or the Jump button to leap over obstacles." role="img"></canvas>
+    </div>
+
+    <div class="controls" aria-label="Game controls">
+      <button class="primary" id="startButton" type="button">Start game</button>
+      <button id="jumpButton" type="button">Jump</button>
+      <button id="pauseButton" type="button">Pause</button>
+      <button id="restartButton" type="button">Restart</button>
+    </div>
+
+    <div class="instructions">
+      <p>Jump: <kbd>Space</kbd> / <kbd>↑</kbd> &nbsp; Pause: <kbd>P</kbd></p>
+      <p class="offline-note">Runs offline · No downloads</p>
+    </div>
+    <p class="sr-only" id="gameStatus" aria-live="polite">Ready to play. Press Start game to begin.</p>
+  </main>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+      const scoreLabel = document.getElementById("score");
+      const bestLabel = document.getElementById("best");
+      const statusLabel = document.getElementById("gameStatus");
+      const startButton = document.getElementById("startButton");
+      const pauseButton = document.getElementById("pauseButton");
+
+      const width = canvas.width;
+      const height = canvas.height;
+      const groundY = 262;
+      let state = "ready";
+      let score = 0;
+      let best = 0;
+      let speed = 300;
+      let spawnIn = 1.1;
+      let lastTime = 0;
+      let groundOffset = 0;
+      let obstacles = [];
+      let clouds = [
+        { x: 120, y: 66, size: 1 },
+        { x: 500, y: 103, size: .72 },
+        { x: 780, y: 54, size: .85 }
+      ];
+      const runner = { x: 105, y: groundY - 44, width: 38, height: 44, velocityY: 0 };
+
+      function announce(message) {
+        statusLabel.textContent = message;
+      }
+
+      function formatScore(value) {
+        return String(Math.floor(value)).padStart(4, "0");
+      }
+
+      function startGame() {
+        score = 0;
+        speed = 300;
+        spawnIn = .9;
+        obstacles = [];
+        runner.y = groundY - runner.height;
+        runner.velocityY = 0;
+        state = "running";
+        scoreLabel.textContent = formatScore(score);
+        startButton.textContent = "Playing…";
+        pauseButton.textContent = "Pause";
+        announce("Game started. Jump over the obstacles.");
+      }
+
+      function jump() {
+        if (state === "ready" || state === "over") startGame();
+        if (state !== "running" || runner.y < groundY - runner.height - 1) return;
+        runner.velocityY = -610;
+      }
+
+      function togglePause() {
+        if (state === "running") {
+          state = "paused";
+          pauseButton.textContent = "Resume";
+          announce("Game paused.");
+        } else if (state === "paused") {
+          state = "running";
+          pauseButton.textContent = "Pause";
+          announce("Game resumed.");
+        }
+      }
+
+      function endGame() {
+        state = "over";
+        best = Math.max(best, Math.floor(score));
+        bestLabel.textContent = formatScore(best);
+        startButton.textContent = "Play again";
+        pauseButton.textContent = "Pause";
+        announce("Game over. Your score is " + Math.floor(score) + ". Press Play again to restart.");
+      }
+
+      function roundedRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+        ctx.fill();
+      }
+
+      function drawCloud(cloud) {
+        ctx.save();
+        ctx.translate(cloud.x, cloud.y);
+        ctx.scale(cloud.size, cloud.size);
+        ctx.fillStyle = "#ffffffb8";
+        ctx.beginPath();
+        ctx.arc(0, 12, 17, 0, Math.PI * 2);
+        ctx.arc(20, 2, 22, 0, Math.PI * 2);
+        ctx.arc(44, 13, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawRunner() {
+        const x = runner.x;
+        const y = runner.y;
+        ctx.fillStyle = "#183e4c";
+        roundedRect(x + 5, y + 9, 29, 28, 9);
+        ctx.fillStyle = "#255d67";
+        roundedRect(x + 13, y, 25, 24, 8);
+        ctx.fillStyle = "#eafff5";
+        roundedRect(x + 28, y + 7, 5, 6, 2);
+        ctx.fillStyle = "#ffb86b";
+        roundedRect(x + 3, y + 18, 12, 7, 3);
+        ctx.fillStyle = "#183e4c";
+        const footOffset = state === "running" && runner.y >= groundY - runner.height ? Math.sin(score * .35) * 3 : 0;
+        roundedRect(x + 9, y + 34, 8, 11 + footOffset, 3);
+        roundedRect(x + 25, y + 34, 8, 11 - footOffset, 3);
+        ctx.fillStyle = "#66e3c4";
+        roundedRect(x - 1, y + 14, 8, 6, 3);
+      }
+
+      function drawCactus(obstacle) {
+        ctx.fillStyle = "#e7775c";
+        roundedRect(obstacle.x, groundY - obstacle.height, obstacle.width, obstacle.height, 7);
+        ctx.fillStyle = "#d45f4c";
+        roundedRect(obstacle.x - 8, groundY - obstacle.height + 15, 11, 7, 3);
+        roundedRect(obstacle.x - 8, groundY - obstacle.height + 9, 6, 13, 3);
+        roundedRect(obstacle.x + obstacle.width - 3, groundY - obstacle.height + 25, 11, 7, 3);
+        roundedRect(obstacle.x + obstacle.width + 2, groundY - obstacle.height + 18, 6, 14, 3);
+      }
+
+      function drawOverlay(title, subtitle) {
+        ctx.fillStyle = "#12313a99";
+        ctx.fillRect(0, 0, width, height);
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "800 34px system-ui, sans-serif";
+        ctx.fillText(title, width / 2, 135);
+        ctx.fillStyle = "#e6fff6";
+        ctx.font = "600 16px system-ui, sans-serif";
+        ctx.fillText(subtitle, width / 2, 166);
+      }
+
+      function draw() {
+        const sky = ctx.createLinearGradient(0, 0, 0, height);
+        sky.addColorStop(0, "#e5f8f2");
+        sky.addColorStop(1, "#c8eee2");
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.fillStyle = "#b4e4d7";
+        ctx.beginPath();
+        ctx.moveTo(0, 219);
+        ctx.quadraticCurveTo(170, 175, 340, 220);
+        ctx.quadraticCurveTo(545, 171, 740, 218);
+        ctx.quadraticCurveTo(830, 197, 900, 216);
+        ctx.lineTo(900, groundY);
+        ctx.lineTo(0, groundY);
+        ctx.fill();
+
+        clouds.forEach(drawCloud);
+        ctx.fillStyle = "#86cbb9";
+        ctx.fillRect(0, groundY, width, height - groundY);
+        ctx.fillStyle = "#569f91";
+        ctx.fillRect(0, groundY, width, 4);
+
+        ctx.strokeStyle = "#498f83";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([12, 13]);
+        ctx.lineDashOffset = -groundOffset;
+        ctx.beginPath();
+        ctx.moveTo(0, groundY + 27);
+        ctx.lineTo(width, groundY + 27);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        obstacles.forEach(drawCactus);
+        drawRunner();
+
+        if (state === "ready") drawOverlay("READY, SET, RUN!", "Press Start game, Space, or tap Jump");
+        if (state === "paused") drawOverlay("PAUSED", "Press P or Resume when you’re ready");
+        if (state === "over") drawOverlay("NICE RUN!", "Press Play again, Space, or tap Jump");
+      }
+
+      function update(delta) {
+        if (state !== "running") return;
+        score += delta * 12;
+        speed = Math.min(560, 300 + score * 1.6);
+        scoreLabel.textContent = formatScore(score);
+        groundOffset = (groundOffset + speed * delta) % 25;
+
+        runner.velocityY += 1700 * delta;
+        runner.y += runner.velocityY * delta;
+        if (runner.y > groundY - runner.height) {
+          runner.y = groundY - runner.height;
+          runner.velocityY = 0;
+        }
+
+        clouds.forEach((cloud) => {
+          cloud.x -= speed * delta * .12;
+          if (cloud.x < -70) cloud.x = width + 60;
+        });
+
+        obstacles.forEach((obstacle) => { obstacle.x -= speed * delta; });
+        obstacles = obstacles.filter((obstacle) => obstacle.x + obstacle.width > -20);
+
+        spawnIn -= delta;
+        if (spawnIn <= 0) {
+          const obstacleHeight = 32 + Math.random() * 32;
+          obstacles.push({
+            x: width + 10,
+            width: 20 + Math.random() * 13,
+            height: obstacleHeight
+          });
+          spawnIn = .85 + Math.random() * .85;
+        }
+
+        const playerBox = {
+          left: runner.x + 7,
+          right: runner.x + runner.width - 3,
+          top: runner.y + 5,
+          bottom: runner.y + runner.height
+        };
+        const hit = obstacles.some((obstacle) => (
+          playerBox.right > obstacle.x + 2 &&
+          playerBox.left < obstacle.x + obstacle.width - 2 &&
+          playerBox.bottom > groundY - obstacle.height + 4 &&
+          playerBox.top < groundY
+        ));
+        if (hit) endGame();
+      }
+
+      function frame(time) {
+        const delta = Math.min((time - (lastTime || time)) / 1000, .04);
+        lastTime = time;
+        update(delta);
+        draw();
+        requestAnimationFrame(frame);
+      }
+
+      startButton.addEventListener("click", () => {
+        if (state !== "running") startGame();
+      });
+      document.getElementById("jumpButton").addEventListener("click", jump);
+      pauseButton.addEventListener("click", togglePause);
+      document.getElementById("restartButton").addEventListener("click", startGame);
+      canvas.addEventListener("pointerdown", jump);
+
+      document.addEventListener("keydown", (event) => {
+        if (event.code === "Space" || event.code === "ArrowUp") {
+          event.preventDefault();
+          jump();
+        } else if (event.key.toLowerCase() === "p") {
+          togglePause();
+        }
+      });
+
+      bestLabel.textContent = formatScore(best);
+      draw();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
