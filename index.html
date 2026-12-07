@@ -1,8 +1,15 @@
-<!DOCTYPE html><html lang="en"><head>
+<!doctype html>
+<html lang="en">
+<head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101a30">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="ash07">
   <meta name="description" content="Play ash07, a free offline endless-runner game. Jump over obstacles, beat your high score, and play anywhere without an internet connection.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="./ash07-icon-192.png">
+  <link rel="apple-touch-icon" href="./ash07-icon-192.png">
   <meta name="robots" content="index, follow">
   <meta property="og:type" content="website">
   <meta property="og:title" content="ash07 — Offline Runner Game">
@@ -152,6 +159,22 @@
 
     button.primary:hover { background: #8df0d6; }
 
+    button.install-button {
+      border-color: #ffd36e;
+      color: #ffd36e;
+    }
+
+    button.install-button:hover {
+      border-color: #ffe08a;
+      background: #ffd36e18;
+    }
+
+    .install-hint {
+      margin: 10px 0 0;
+      color: #b6c4df;
+      font-size: .82rem;
+    }
+
     .instructions {
       justify-content: flex-end;
       flex-wrap: wrap;
@@ -212,7 +235,7 @@
       </div>
       <div class="scoreboard" aria-label="Game scores">
         <div class="score"><small>SCORE</small><strong id="score">0000</strong></div>
-        <div class="score"><small>BEST</small><strong id="best">0654</strong></div>
+        <div class="score"><small>BEST</small><strong id="best">0000</strong></div>
         <div class="score"><small>LEVEL</small><strong id="level">01</strong></div>
       </div>
     </header>
@@ -223,11 +246,14 @@
 
     <div class="controls" aria-label="Game controls">
       <button class="primary" id="startButton" type="button">Start game</button>
+      <button class="install-button" id="installButton" type="button">Install app</button>
       <button id="jumpButton" type="button">Jump</button>
       <button id="pauseButton" type="button">Pause</button>
       <button id="restartButton" type="button">Restart</button>
       <button id="soundButton" type="button" aria-pressed="false">Sound: Off</button>
     </div>
+
+    <p class="install-hint" id="installHint">Android/Chrome: tap Install app or use ⋮ → Install app. iPhone/iPad: Share → Add to Home Screen.</p>
 
     <div class="instructions">
       <p class="learning-note">Jump each big letter, then count to 100!</p>
@@ -248,6 +274,8 @@
       const pauseButton = document.getElementById("pauseButton");
       const jumpButton = document.getElementById("jumpButton");
       const soundButton = document.getElementById("soundButton");
+      const installButton = document.getElementById("installButton");
+      const installHint = document.getElementById("installHint");
 
       const width = canvas.width;
       const height = canvas.height;
@@ -267,6 +295,7 @@
       let powerupSpawnIn = 8;
       let shieldRemaining = 0;
       let soundEnabled = false;
+      let deferredInstallPrompt = null;
       let audioContext = null;
       let musicTimer = null;
       let musicIndex = 0;
@@ -852,6 +881,60 @@
       canvas.addEventListener("pointerdown", jump);
       window.addEventListener("pagehide", stopMusic);
 
+      const isInstalled = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+      if (isInstalled) {
+        installButton.hidden = true;
+        installHint.textContent = "ash07 is installed on this device.";
+      }
+
+      window.addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault();
+        deferredInstallPrompt = event;
+        installHint.textContent = "Tap Install app to add ash07 to your home screen.";
+      });
+
+      installButton.addEventListener("click", async () => {
+        if (!deferredInstallPrompt) {
+          const instructions = "Use your browser menu to choose Install app or Add to Home Screen.";
+          installHint.textContent = instructions;
+          announce(instructions);
+          return;
+        }
+
+        const promptEvent = deferredInstallPrompt;
+        deferredInstallPrompt = null;
+        try {
+          await promptEvent.prompt();
+          const choice = await promptEvent.userChoice;
+          const message = choice.outcome === "accepted"
+            ? "ash07 was added to your home screen."
+            : "Installation was canceled. You can install ash07 later.";
+          installHint.textContent = message;
+          announce(message);
+        } catch (error) {
+          console.error("Could not open the app installation prompt.", error);
+          const message = "Could not open the install prompt. Use your browser menu to install ash07.";
+          installHint.textContent = message;
+          announce(message);
+        }
+      });
+
+      window.addEventListener("appinstalled", () => {
+        installButton.hidden = true;
+        installHint.textContent = "ash07 is installed on this device.";
+        announce("ash07 is installed.");
+      });
+
+      if ("serviceWorker" in navigator && window.isSecureContext) {
+        navigator.serviceWorker.register("./service-worker.js", { scope: "./" }).catch((error) => {
+          console.error("Service worker registration failed.", error);
+          const message = "Offline installation support could not be enabled. Refresh the page and try again.";
+          installHint.textContent = message;
+          announce(message);
+        });
+      }
+
+
       document.addEventListener("keydown", (event) => {
         if (event.code === "Space" || event.code === "ArrowUp") {
           event.preventDefault();
@@ -868,6 +951,5 @@
       requestAnimationFrame(frame);
     })();
   </script>
-
-
-</body></html>
+</body>
+</html>
