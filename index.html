@@ -318,7 +318,7 @@
       function startGame() {
         score = 0;
         speed = 240;
-        spawnIn = .9;
+        spawnIn = 1.8;
         obstacles = [];
         learningItems = [];
         learningIndex = 0;
@@ -399,16 +399,19 @@
       function drawRunner() {
         const x = runner.x;
         const y = runner.y;
-        const gallop = state === "running" ? score * 2.2 : 0;
+        const airborne = runner.y < groundY - runner.height - 1;
+        const jumpHeight = Math.max(0, groundY - (runner.y + runner.height));
+        const gallop = state === "running" && !airborne ? score * 2.2 : 0;
         const tailFlick = Math.sin(gallop * .7) * 3;
         const drawLeg = (anchorX, offset, foreleg, color) => {
           const stride = gallop + offset;
           const swing = Math.sin(stride) * 9;
           const lift = Math.max(0, Math.cos(stride)) * 6;
-          const kneeX = anchorX + (foreleg ? 5 : -5) + swing * .4;
-          const kneeY = y + 42;
-          const footX = anchorX + (foreleg ? 2 : -4) + swing;
-          const footY = y + runner.height - 10 - lift;
+          const reach = airborne ? (foreleg ? 18 : -16) : (foreleg ? 2 : -4) + swing;
+          const kneeX = anchorX + (airborne ? (foreleg ? 9 : -8) : (foreleg ? 5 : -5) + swing * .4);
+          const kneeY = y + (airborne ? 45 : 42);
+          const footX = anchorX + reach;
+          const footY = y + runner.height - (airborne ? 18 : 10 + lift);
 
           ctx.strokeStyle = color;
           ctx.lineWidth = 4;
@@ -421,7 +424,20 @@
           ctx.stroke();
           ctx.fillStyle = "#39251e";
           roundedRect(footX - 3, footY - 3, 7, 4, 2);
+          if (foreleg) {
+            ctx.strokeStyle = "#f3dfc5";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(anchorX + 1, footY - 13);
+            ctx.lineTo(footX - 1, footY - 8);
+            ctx.stroke();
+          }
         };
+
+        ctx.fillStyle = "rgba(31, 55, 48, " + Math.max(.08, .2 - jumpHeight / 1100) + ")";
+        ctx.beginPath();
+        ctx.ellipse(x + 47, groundY - 2, Math.max(18, 35 - jumpHeight * .06), Math.max(3, 8 - jumpHeight * .015), 0, 0, Math.PI * 2);
+        ctx.fill();
 
         if (shieldRemaining > 0) {
           ctx.fillStyle = "#66e3c455";
@@ -454,12 +470,29 @@
         drawLeg(x + 36, Math.PI, false, "#9a5127");
 
         const coat = ctx.createLinearGradient(x + 28, y + 12, x + 65, y + 50);
-        coat.addColorStop(0, "#c77a3b");
-        coat.addColorStop(1, "#87421f");
+        coat.addColorStop(0, "#d18b4d");
+        coat.addColorStop(.42, "#ae652f");
+        coat.addColorStop(1, "#71391f");
         ctx.fillStyle = coat;
         ctx.beginPath();
-        ctx.ellipse(x + 40, y + 31, 25, 15, -.06, 0, Math.PI * 2);
+        ctx.moveTo(x + 17, y + 30);
+        ctx.quadraticCurveTo(x + 18, y + 19, x + 31, y + 17);
+        ctx.quadraticCurveTo(x + 45, y + 12, x + 59, y + 24);
+        ctx.quadraticCurveTo(x + 66, y + 31, x + 57, y + 41);
+        ctx.quadraticCurveTo(x + 45, y + 49, x + 30, y + 43);
+        ctx.quadraticCurveTo(x + 17, y + 41, x + 17, y + 30);
+        ctx.closePath();
         ctx.fill();
+        ctx.strokeStyle = "#e5aa6b";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.quadraticCurveTo(x + 36, y + 20, x + 49, y + 25);
+        ctx.stroke();
+        ctx.strokeStyle = "#71391f";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.quadraticCurveTo(x + 35, y + 41, x + 49, y + 38);
+        ctx.stroke();
 
         ctx.fillStyle = coat;
         ctx.beginPath();
@@ -486,13 +519,29 @@
         ctx.lineTo(x + 64, y + 6);
         ctx.closePath();
         ctx.fill();
+        ctx.fillStyle = "#884322";
+        ctx.beginPath();
+        ctx.moveTo(x + 64, y + 8);
+        ctx.lineTo(x + 67, y + 2);
+        ctx.lineTo(x + 70, y + 10);
+        ctx.closePath();
+        ctx.fill();
 
-        ctx.strokeStyle = "#39251e";
-        ctx.lineWidth = 5;
+        ctx.strokeStyle = "#49281f";
+        ctx.lineWidth = 6;
         ctx.lineCap = "round";
         ctx.beginPath();
-        ctx.moveTo(x + 50, y + 25);
-        ctx.quadraticCurveTo(x + 52, y + 12, x + 61, y + 7);
+        ctx.moveTo(x + 48, y + 23);
+        ctx.quadraticCurveTo(x + 55, y + 8, x + 65, y + 7);
+        ctx.quadraticCurveTo(x + 60, y + 16, x + 58, y + 28);
+        ctx.stroke();
+        ctx.strokeStyle = "#70402b";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x + 54, y + 14);
+        ctx.lineTo(x + 61, y + 9);
+        ctx.moveTo(x + 57, y + 20);
+        ctx.lineTo(x + 63, y + 14);
         ctx.stroke();
         ctx.fillStyle = "#39251e";
         ctx.beginPath();
@@ -762,7 +811,7 @@
             height: obstacleHeight,
             type: type
           });
-          spawnIn = Math.max(.58, .85 + Math.random() * .85 - (level - 1) * .025);
+          spawnIn = Math.max(2.4, 700 / speed);
         }
 
         powerupSpawnIn -= delta;
@@ -774,10 +823,10 @@
         powerups = powerups.filter((powerup) => powerup.x > -25);
 
         const playerBox = {
-          left: runner.x + 7,
-          right: runner.x + runner.width - 3,
-          top: runner.y + 5,
-          bottom: runner.y + runner.height
+          left: runner.x + 14,
+          right: runner.x + runner.width - 17,
+          top: runner.y + 8,
+          bottom: runner.y + runner.height - 10
         };
         const collectedPowerup = powerups.find((powerup) => (
           playerBox.right > powerup.x - 13 &&
