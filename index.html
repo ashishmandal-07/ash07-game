@@ -131,6 +131,7 @@
       font-size: .9rem;
       font-weight: 750;
       cursor: pointer;
+      touch-action: manipulation;
       transition: transform .15s ease, background .15s ease, border-color .15s ease;
     }
 
@@ -154,7 +155,7 @@
     button.primary:hover { background: #8df0d6; }
 
     .instructions {
-      justify-content: space-between;
+      justify-content: flex-end;
       flex-wrap: wrap;
       gap: 10px 20px;
       margin-top: 18px;
@@ -163,15 +164,6 @@
     }
 
     .instructions p { margin: 0; }
-    kbd {
-      padding: 3px 7px;
-      border: 1px solid #ffffff2a;
-      border-radius: 6px;
-      background: #ffffff0c;
-      color: #e6ecf8;
-      font: inherit;
-      font-size: .78rem;
-    }
 
     .offline-note {
       color: #66e3c4;
@@ -193,11 +185,14 @@
     @media (max-width: 520px) {
       body { padding: 14px 10px; }
       .game { padding: 16px; border-radius: 18px; }
-      .scoreboard { gap: 6px; }
-      .score { min-width: 69px; padding: 8px; }
+      .topbar { flex-wrap: wrap; align-items: flex-start; }
+      .topbar > div:first-child { flex: 1 1 100%; }
+      .eyebrow { font-size: .64rem; letter-spacing: .12em; }
+      .scoreboard { width: 100%; justify-content: space-between; gap: 6px; }
+      .score { flex: 1; min-width: 0; padding: 8px; }
       .score small { font-size: .57rem; }
       .score strong { font-size: 1rem; }
-      .controls button { flex: 1; padding-inline: 10px; }
+      .controls button { flex: 1 1 calc(50% - 10px); min-height: 50px; padding-inline: 10px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -215,11 +210,12 @@
       <div class="scoreboard" aria-label="Game scores">
         <div class="score"><small>SCORE</small><strong id="score">0000</strong></div>
         <div class="score"><small>BEST</small><strong id="best">0000</strong></div>
+        <div class="score"><small>LEVEL</small><strong id="level">01</strong></div>
       </div>
     </header>
 
     <div class="game-window">
-      <canvas id="gameCanvas" width="900" height="320" aria-label="ash07 horse runner game. Press Space or the Jump button to leap over obstacles." role="img"></canvas>
+      <canvas id="gameCanvas" width="900" height="320" aria-label="ash07 horse runner game. Tap Jump or the game area to leap over obstacles." role="img"></canvas>
     </div>
 
     <div class="controls" aria-label="Game controls">
@@ -227,10 +223,10 @@
       <button id="jumpButton" type="button">Jump</button>
       <button id="pauseButton" type="button">Pause</button>
       <button id="restartButton" type="button">Restart</button>
+      <button id="soundButton" type="button" aria-pressed="false">Sound: Off</button>
     </div>
 
     <div class="instructions">
-      <p>Jump: <kbd>Space</kbd> / <kbd>↑</kbd> &nbsp; Pause: <kbd>P</kbd></p>
       <p class="offline-note">Runs offline · No downloads</p>
     </div>
     <p class="sr-only" id="gameStatus" aria-live="polite">Ready to play. Press Start game to begin.</p>
@@ -242,27 +238,42 @@
       const ctx = canvas.getContext("2d");
       const scoreLabel = document.getElementById("score");
       const bestLabel = document.getElementById("best");
+      const levelLabel = document.getElementById("level");
       const statusLabel = document.getElementById("gameStatus");
       const startButton = document.getElementById("startButton");
       const pauseButton = document.getElementById("pauseButton");
+      const jumpButton = document.getElementById("jumpButton");
+      const soundButton = document.getElementById("soundButton");
 
       const width = canvas.width;
       const height = canvas.height;
       const groundY = 262;
+      const learningSequence = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", ...Array.from({ length: 100 }, (_, index) => String(index + 1))];
       let state = "ready";
       let score = 0;
       let best = 0;
+      let level = 1;
       let speed = 300;
       let spawnIn = 1.1;
       let lastTime = 0;
       let groundOffset = 0;
       let obstacles = [];
+      let learningItems = [];
+      let learningIndex = 0;
+      let learningSpawnIn = .4;
+      let powerups = [];
+      let powerupSpawnIn = 8;
+      let shieldRemaining = 0;
+      let soundEnabled = false;
+      let audioContext = null;
+      let musicTimer = null;
+      let musicIndex = 0;
       let clouds = [
         { x: 120, y: 66, size: 1 },
         { x: 500, y: 103, size: .72 },
         { x: 780, y: 54, size: .85 }
       ];
-      const runner = { x: 105, y: groundY - 64, width: 78, height: 64, velocityY: 0 };
+      const runner = { x: 105, y: groundY - 82, width: 100, height: 82, velocityY: 0 };
 
       function announce(message) {
         statusLabel.textContent = message;
@@ -272,45 +283,98 @@
         return String(Math.floor(value)).padStart(4, "0");
       }
 
+      function loadBestScore() {
+        try {
+          const saved = localStorage.getItem("ash07-best-score");
+          if (saved === null) return 0;
+          const value = Number(saved);
+          if (!Number.isSafeInteger(value) || value < 0) {
+            announce("Saved high score is invalid; a new record can still be set.");
+            return 0;
+          }
+          return value;
+        } catch (error) {
+          if (error instanceof DOMException && ["SecurityError", "InvalidStateError"].includes(error.name)) {
+            announce("This browser blocks high-score storage.");
+            return 0;
+          }
+          throw error;
+        }
+      }
+
+      function saveBestScore(value) {
+        try {
+          localStorage.setItem("ash07-best-score", String(value));
+          return true;
+        } catch (error) {
+          if (error instanceof DOMException && ["QuotaExceededError", "SecurityError", "InvalidStateError"].includes(error.name)) {
+            announce("Could not save the high score in this browser.");
+            return false;
+          }
+          throw error;
+        }
+      }
+
       function startGame() {
         score = 0;
         speed = 300;
         spawnIn = .9;
         obstacles = [];
+        learningItems = [];
+        learningIndex = 0;
+        learningSpawnIn = .4;
+        powerups = [];
+        powerupSpawnIn = 8;
+        shieldRemaining = 0;
+        level = 1;
+        levelLabel.textContent = "01";
         runner.y = groundY - runner.height;
         runner.velocityY = 0;
         state = "running";
         scoreLabel.textContent = formatScore(score);
         startButton.textContent = "Playing…";
+        startButton.classList.remove("primary");
+        jumpButton.classList.add("primary");
         pauseButton.textContent = "Pause";
         announce("Game started. Jump over the obstacles.");
+        startMusic();
       }
 
       function jump() {
         if (state === "ready" || state === "over") startGame();
         if (state !== "running" || runner.y < groundY - runner.height - 1) return;
         runner.velocityY = -610;
+        playTone(520, .12, "triangle", .045);
       }
 
       function togglePause() {
         if (state === "running") {
           state = "paused";
           pauseButton.textContent = "Resume";
+          stopMusic();
           announce("Game paused.");
         } else if (state === "paused") {
           state = "running";
           pauseButton.textContent = "Pause";
+          startMusic();
           announce("Game resumed.");
         }
       }
 
       function endGame() {
         state = "over";
-        best = Math.max(best, Math.floor(score));
+        const finalScore = Math.floor(score);
+        const newRecord = finalScore > best;
+        best = Math.max(best, finalScore);
         bestLabel.textContent = formatScore(best);
         startButton.textContent = "Play again";
+        startButton.classList.add("primary");
+        jumpButton.classList.remove("primary");
         pauseButton.textContent = "Pause";
-        announce("Game over. Your score is " + Math.floor(score) + ". Press Play again to restart.");
+        stopMusic();
+        announce("Game over. Your score is " + finalScore + ". Press Play again to restart.");
+        if (newRecord && saveBestScore(best)) announce("New high score: " + best + ". Saved on this device.");
+        playTone(196, .28, "sine", .04);
       }
 
       function roundedRect(x, y, w, h, r) {
@@ -359,7 +423,20 @@
           roundedRect(footX - 4, footY - 4, 10, 6, 2);
         };
 
+        if (shieldRemaining > 0) {
+          ctx.fillStyle = "#66e3c455";
+          ctx.strokeStyle = "#66e3c4";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.ellipse(x + 49, y + 41, 58, 48, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
         ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(1.25, 1.25);
+        ctx.translate(-x, -y);
 
         ctx.strokeStyle = "#6e3925";
         ctx.lineWidth = 6;
@@ -445,14 +522,136 @@
         ctx.restore();
       }
 
-      function drawCactus(obstacle) {
-        ctx.fillStyle = "#e7775c";
-        roundedRect(obstacle.x, groundY - obstacle.height, obstacle.width, obstacle.height, 7);
-        ctx.fillStyle = "#d45f4c";
-        roundedRect(obstacle.x - 8, groundY - obstacle.height + 15, 11, 7, 3);
-        roundedRect(obstacle.x - 8, groundY - obstacle.height + 9, 6, 13, 3);
-        roundedRect(obstacle.x + obstacle.width - 3, groundY - obstacle.height + 25, 11, 7, 3);
-        roundedRect(obstacle.x + obstacle.width + 2, groundY - obstacle.height + 18, 6, 14, 3);
+      function drawObstacle(obstacle) {
+        const top = groundY - obstacle.height;
+        if (obstacle.type === "hay") {
+          ctx.fillStyle = "#e8b94f";
+          roundedRect(obstacle.x, top, obstacle.width, obstacle.height, 8);
+          ctx.strokeStyle = "#c98a32";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(obstacle.x + 10, top + 5);
+          ctx.lineTo(obstacle.x + 10, groundY - 5);
+          ctx.moveTo(obstacle.x + obstacle.width - 10, top + 5);
+          ctx.lineTo(obstacle.x + obstacle.width - 10, groundY - 5);
+          ctx.stroke();
+          ctx.strokeStyle = "#ffe08a";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(obstacle.x + 5, top + obstacle.height / 2);
+          ctx.lineTo(obstacle.x + obstacle.width - 5, top + obstacle.height / 2);
+          ctx.stroke();
+          return;
+        }
+
+        ctx.fillStyle = "#80563c";
+        roundedRect(obstacle.x, top + 7, obstacle.width, 9, 3);
+        roundedRect(obstacle.x, top + 25, obstacle.width, 9, 3);
+        roundedRect(obstacle.x + 3, top, 8, obstacle.height, 3);
+        roundedRect(obstacle.x + obstacle.width - 11, top, 8, obstacle.height, 3);
+        ctx.fillStyle = "#b47b50";
+        roundedRect(obstacle.x + 5, top + 8, 3, 5, 1);
+        roundedRect(obstacle.x + obstacle.width - 9, top + 26, 3, 5, 1);
+      }
+
+      function drawLearningItem(item) {
+        const pillWidth = Math.max(34, item.label.length * 9 + 16);
+        ctx.save();
+        ctx.globalAlpha = .78;
+        ctx.fillStyle = "#fffdf2";
+        roundedRect(item.x, item.y, pillWidth, 25, 12);
+        ctx.strokeStyle = "#79b6a1";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = "#326c61";
+        ctx.font = "700 14px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(item.label, item.x + pillWidth / 2, item.y + 17);
+        ctx.restore();
+      }
+
+      function drawPowerup(powerup) {
+        const pulse = 1 + Math.sin(score * .35) * .08;
+        ctx.save();
+        ctx.translate(powerup.x, powerup.y);
+        ctx.scale(pulse, pulse);
+        ctx.fillStyle = "#ffe36e";
+        ctx.strokeStyle = "#fff8cb";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let point = 0; point < 10; point += 1) {
+          const angle = -Math.PI / 2 + point * Math.PI / 5;
+          const radius = point % 2 === 0 ? 14 : 7;
+          const x = Math.cos(angle) * radius;
+          const y = Math.sin(angle) * radius;
+          if (point === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function playTone(frequency, duration, type, volume) {
+        if (!soundEnabled || !audioContext) return;
+        const now = audioContext.currentTime;
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        oscillator.type = type;
+        oscillator.frequency.setValueAtTime(frequency, now);
+        gain.gain.setValueAtTime(.0001, now);
+        gain.gain.exponentialRampToValueAtTime(volume, now + .015);
+        gain.gain.exponentialRampToValueAtTime(.0001, now + duration);
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+        oscillator.start(now);
+        oscillator.stop(now + duration + .02);
+      }
+
+      function startMusic() {
+        if (!soundEnabled || !audioContext || musicTimer !== null || state !== "running") return;
+        const notes = [392, 494, 587, 494, 440, 523, 659, 523];
+        musicTimer = window.setInterval(() => {
+          if (state !== "running" || !soundEnabled) return;
+          playTone(notes[musicIndex % notes.length], .2, "sine", .018);
+          musicIndex += 1;
+        }, 420);
+      }
+
+      function stopMusic() {
+        if (musicTimer === null) return;
+        window.clearInterval(musicTimer);
+        musicTimer = null;
+      }
+
+      function toggleSound() {
+        if (soundEnabled) {
+          soundEnabled = false;
+          stopMusic();
+        } else {
+          const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextConstructor) {
+            announce("Sound is not supported by this browser.");
+            return;
+          }
+          if (!audioContext) audioContext = new AudioContextConstructor();
+          soundEnabled = true;
+          const resume = audioContext.resume();
+          if (resume && typeof resume.catch === "function") {
+            resume.catch(() => {
+              soundEnabled = false;
+              stopMusic();
+              soundButton.textContent = "Sound: Off";
+              soundButton.setAttribute("aria-pressed", "false");
+              announce("The browser could not enable sound. Try again.");
+            });
+          }
+          startMusic();
+        }
+        soundButton.textContent = soundEnabled ? "Sound: On" : "Sound: Off";
+        soundButton.setAttribute("aria-pressed", String(soundEnabled));
+        if (!soundEnabled) announce("Sound turned off.");
       }
 
       function drawOverlay(title, subtitle) {
@@ -485,6 +684,7 @@
         ctx.fill();
 
         clouds.forEach(drawCloud);
+        learningItems.forEach(drawLearningItem);
         ctx.fillStyle = "#86cbb9";
         ctx.fillRect(0, groundY, width, height - groundY);
         ctx.fillStyle = "#569f91";
@@ -500,12 +700,13 @@
         ctx.stroke();
         ctx.setLineDash([]);
 
-        obstacles.forEach(drawCactus);
+        obstacles.forEach(drawObstacle);
+        powerups.forEach(drawPowerup);
         drawRunner();
 
-        if (state === "ready") drawOverlay("READY, SET, RUN!", "Press Start game, Space, or tap Jump");
-        if (state === "paused") drawOverlay("PAUSED", "Press P or Resume when you’re ready");
-        if (state === "over") drawOverlay("NICE RUN!", "Press Play again, Space, or tap Jump");
+        if (state === "ready") drawOverlay("READY, SET, RUN!", "Tap Start game or Jump to begin");
+        if (state === "paused") drawOverlay("PAUSED", "Tap Resume when you’re ready");
+        if (state === "over") drawOverlay("NICE RUN!", "Tap Play again to restart");
       }
 
       function update(delta) {
@@ -513,7 +714,15 @@
         score += delta * 12;
         speed = Math.min(560, 300 + score * 1.6);
         scoreLabel.textContent = formatScore(score);
+        const nextLevel = Math.floor(score / 120) + 1;
+        if (nextLevel !== level) {
+          level = nextLevel;
+          levelLabel.textContent = String(level).padStart(2, "0");
+          announce("Level " + level + ". The horse is running faster!");
+          playTone(660, .16, "triangle", .035);
+        }
         groundOffset = (groundOffset + speed * delta) % 25;
+        shieldRemaining = Math.max(0, shieldRemaining - delta);
 
         runner.velocityY += 1700 * delta;
         runner.y += runner.velocityY * delta;
@@ -527,19 +736,42 @@
           if (cloud.x < -70) cloud.x = width + 60;
         });
 
+        learningItems.forEach((item) => { item.x -= speed * delta * .45; });
+        learningItems = learningItems.filter((item) => item.x > -100);
+        learningSpawnIn -= delta;
+        if (learningSpawnIn <= 0) {
+          learningItems.push({
+            label: learningSequence[learningIndex],
+            x: width + 20,
+            y: 112 + (learningIndex % 4) * 19
+          });
+          learningIndex = (learningIndex + 1) % learningSequence.length;
+          learningSpawnIn = .48;
+        }
+
         obstacles.forEach((obstacle) => { obstacle.x -= speed * delta; });
         obstacles = obstacles.filter((obstacle) => obstacle.x + obstacle.width > -20);
 
         spawnIn -= delta;
         if (spawnIn <= 0) {
-          const obstacleHeight = 32 + Math.random() * 32;
+          const type = Math.random() < .7 ? "hay" : "fence";
+          const obstacleHeight = type === "hay" ? 34 + Math.random() * 14 : 43 + Math.random() * 8;
           obstacles.push({
             x: width + 10,
-            width: 20 + Math.random() * 13,
-            height: obstacleHeight
+            width: type === "hay" ? 38 : 42,
+            height: obstacleHeight,
+            type: type
           });
-          spawnIn = .85 + Math.random() * .85;
+          spawnIn = Math.max(.58, .85 + Math.random() * .85 - (level - 1) * .025);
         }
+
+        powerupSpawnIn -= delta;
+        if (powerupSpawnIn <= 0 && powerups.length === 0) {
+          powerups.push({ x: width + 20, y: groundY - 112 });
+          powerupSpawnIn = 11 + Math.random() * 5;
+        }
+        powerups.forEach((powerup) => { powerup.x -= speed * delta * .8; });
+        powerups = powerups.filter((powerup) => powerup.x > -25);
 
         const playerBox = {
           left: runner.x + 7,
@@ -547,13 +779,34 @@
           top: runner.y + 5,
           bottom: runner.y + runner.height
         };
+        const collectedPowerup = powerups.find((powerup) => (
+          playerBox.right > powerup.x - 13 &&
+          playerBox.left < powerup.x + 13 &&
+          playerBox.bottom > powerup.y - 13 &&
+          playerBox.top < powerup.y + 13
+        ));
+        if (collectedPowerup) {
+          powerups = powerups.filter((powerup) => powerup !== collectedPowerup);
+          shieldRemaining = 6;
+          score += 100;
+          scoreLabel.textContent = formatScore(score);
+          announce("Golden star collected: 100 bonus points and a six-second shield!");
+          playTone(784, .2, "sine", .05);
+        }
+
         const hit = obstacles.some((obstacle) => (
           playerBox.right > obstacle.x + 2 &&
           playerBox.left < obstacle.x + obstacle.width - 2 &&
           playerBox.bottom > groundY - obstacle.height + 4 &&
           playerBox.top < groundY
         ));
-        if (hit) endGame();
+        if (hit && shieldRemaining > 0) {
+          obstacles = obstacles.filter((obstacle) => (
+            obstacle.x + obstacle.width < playerBox.left || obstacle.x > playerBox.right
+          ));
+        } else if (hit) {
+          endGame();
+        }
       }
 
       function frame(time) {
@@ -567,10 +820,12 @@
       startButton.addEventListener("click", () => {
         if (state !== "running") startGame();
       });
-      document.getElementById("jumpButton").addEventListener("click", jump);
+      jumpButton.addEventListener("click", jump);
       pauseButton.addEventListener("click", togglePause);
       document.getElementById("restartButton").addEventListener("click", startGame);
+      soundButton.addEventListener("click", toggleSound);
       canvas.addEventListener("pointerdown", jump);
+      window.addEventListener("pagehide", stopMusic);
 
       document.addEventListener("keydown", (event) => {
         if (event.code === "Space" || event.code === "ArrowUp") {
@@ -581,7 +836,9 @@
         }
       });
 
+      best = loadBestScore();
       bestLabel.textContent = formatScore(best);
+      levelLabel.textContent = String(level).padStart(2, "0");
       draw();
       requestAnimationFrame(frame);
     })();
