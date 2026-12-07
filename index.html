@@ -317,7 +317,7 @@
 
       function startGame() {
         score = 0;
-        speed = 300;
+        speed = 240;
         spawnIn = .9;
         obstacles = [];
         learningItems = [];
@@ -343,7 +343,7 @@
       function jump() {
         if (state === "ready" || state === "over") startGame();
         if (state !== "running" || runner.y < groundY - runner.height - 1) return;
-        runner.velocityY = -610;
+        runner.velocityY = -730;
         playTone(520, .12, "triangle", .045);
       }
 
@@ -411,7 +411,7 @@
           const footY = y + runner.height - 3 - lift;
 
           ctx.strokeStyle = color;
-          ctx.lineWidth = 6;
+          ctx.lineWidth = 4;
           ctx.lineCap = "round";
           ctx.lineJoin = "round";
           ctx.beginPath();
@@ -420,7 +420,7 @@
           ctx.lineTo(footX, footY - 3);
           ctx.stroke();
           ctx.fillStyle = "#39251e";
-          roundedRect(footX - 4, footY - 4, 10, 6, 2);
+          roundedRect(footX - 3, footY - 3, 7, 4, 2);
         };
 
         if (shieldRemaining > 0) {
@@ -435,7 +435,7 @@
 
         ctx.save();
         ctx.translate(x, y);
-        ctx.scale(1.25, 1.25);
+        ctx.scale(1.15, 1.15);
         ctx.translate(-x, -y);
 
         ctx.strokeStyle = "#6e3925";
@@ -712,11 +712,11 @@
       function update(delta) {
         if (state !== "running") return;
         score += delta * 12;
-        speed = Math.min(560, 300 + score * 1.6);
         scoreLabel.textContent = formatScore(score);
         const nextLevel = Math.floor(score / 120) + 1;
         if (nextLevel !== level) {
           level = nextLevel;
+          speed = 240 * Math.pow(1.2, level - 1);
           levelLabel.textContent = String(level).padStart(2, "0");
           announce("Level " + level + ". The horse is running faster!");
           playTone(660, .16, "triangle", .035);
@@ -724,7 +724,7 @@
         groundOffset = (groundOffset + speed * delta) % 25;
         shieldRemaining = Math.max(0, shieldRemaining - delta);
 
-        runner.velocityY += 1700 * delta;
+        runner.velocityY += 1550 * delta;
         runner.y += runner.velocityY * delta;
         if (runner.y > groundY - runner.height) {
           runner.y = groundY - runner.height;
