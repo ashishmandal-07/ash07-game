@@ -219,7 +219,7 @@
     </header>
 
     <div class="game-window">
-      <canvas id="gameCanvas" width="900" height="320" aria-label="ash07 game. Press Space or the Jump button to leap over obstacles." role="img"></canvas>
+      <canvas id="gameCanvas" width="900" height="320" aria-label="ash07 horse runner game. Press Space or the Jump button to leap over obstacles." role="img"></canvas>
     </div>
 
     <div class="controls" aria-label="Game controls">
@@ -262,7 +262,7 @@
         { x: 500, y: 103, size: .72 },
         { x: 780, y: 54, size: .85 }
       ];
-      const runner = { x: 105, y: groundY - 44, width: 38, height: 44, velocityY: 0 };
+      const runner = { x: 105, y: groundY - 64, width: 78, height: 64, velocityY: 0 };
 
       function announce(message) {
         statusLabel.textContent = message;
@@ -335,20 +335,114 @@
       function drawRunner() {
         const x = runner.x;
         const y = runner.y;
-        ctx.fillStyle = "#183e4c";
-        roundedRect(x + 5, y + 9, 29, 28, 9);
-        ctx.fillStyle = "#255d67";
-        roundedRect(x + 13, y, 25, 24, 8);
-        ctx.fillStyle = "#eafff5";
-        roundedRect(x + 28, y + 7, 5, 6, 2);
-        ctx.fillStyle = "#ffb86b";
-        roundedRect(x + 3, y + 18, 12, 7, 3);
-        ctx.fillStyle = "#183e4c";
-        const footOffset = state === "running" && runner.y >= groundY - runner.height ? Math.sin(score * .35) * 3 : 0;
-        roundedRect(x + 9, y + 34, 8, 11 + footOffset, 3);
-        roundedRect(x + 25, y + 34, 8, 11 - footOffset, 3);
-        ctx.fillStyle = "#66e3c4";
-        roundedRect(x - 1, y + 14, 8, 6, 3);
+        const gallop = state === "running" ? score * 2.2 : 0;
+        const tailFlick = Math.sin(gallop * .7) * 3;
+        const drawLeg = (anchorX, offset, foreleg, color) => {
+          const stride = gallop + offset;
+          const swing = Math.sin(stride) * 9;
+          const lift = Math.max(0, Math.cos(stride)) * 6;
+          const kneeX = anchorX + (foreleg ? 5 : -5) + swing * .4;
+          const kneeY = y + 44;
+          const footX = anchorX + (foreleg ? 2 : -4) + swing;
+          const footY = y + runner.height - 3 - lift;
+
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 6;
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          ctx.beginPath();
+          ctx.moveTo(anchorX, y + 34);
+          ctx.lineTo(kneeX, kneeY);
+          ctx.lineTo(footX, footY - 3);
+          ctx.stroke();
+          ctx.fillStyle = "#39251e";
+          roundedRect(footX - 4, footY - 4, 10, 6, 2);
+        };
+
+        ctx.save();
+
+        ctx.strokeStyle = "#6e3925";
+        ctx.lineWidth = 6;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(x + 23, y + 27);
+        ctx.quadraticCurveTo(x + 10, y + 19 + tailFlick, x + 5, y + 10 + tailFlick);
+        ctx.stroke();
+        ctx.fillStyle = "#523126";
+        ctx.beginPath();
+        ctx.ellipse(x + 5, y + 10 + tailFlick, 4, 7, -.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        drawLeg(x + 29, 0, false, "#81431f");
+        drawLeg(x + 36, Math.PI, false, "#9a5127");
+
+        const coat = ctx.createLinearGradient(x + 28, y + 12, x + 65, y + 50);
+        coat.addColorStop(0, "#c77a3b");
+        coat.addColorStop(1, "#87421f");
+        ctx.fillStyle = coat;
+        ctx.beginPath();
+        ctx.ellipse(x + 40, y + 31, 25, 15, -.06, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = coat;
+        ctx.beginPath();
+        ctx.moveTo(x + 47, y + 34);
+        ctx.bezierCurveTo(x + 53, y + 25, x + 52, y + 13, x + 60, y + 7);
+        ctx.lineTo(x + 68, y + 10);
+        ctx.bezierCurveTo(x + 68, y + 22, x + 63, y + 34, x + 57, y + 41);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#a85c2c";
+        ctx.beginPath();
+        ctx.ellipse(x + 66, y + 12, 10, 8, -.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#e3a06b";
+        ctx.beginPath();
+        ctx.ellipse(x + 72, y + 17, 7, 4, -.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#63331f";
+        ctx.beginPath();
+        ctx.moveTo(x + 59, y + 7);
+        ctx.lineTo(x + 57, y + 1);
+        ctx.lineTo(x + 64, y + 6);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = "#39251e";
+        ctx.lineWidth = 5;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(x + 50, y + 25);
+        ctx.quadraticCurveTo(x + 52, y + 12, x + 61, y + 7);
+        ctx.stroke();
+        ctx.fillStyle = "#39251e";
+        ctx.beginPath();
+        ctx.ellipse(x + 68, y + 10, 1.8, 2.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(x + 75, y + 16, 1.2, 1, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#28545a";
+        ctx.beginPath();
+        ctx.moveTo(x + 29, y + 19);
+        ctx.quadraticCurveTo(x + 41, y + 12, x + 51, y + 21);
+        ctx.lineTo(x + 47, y + 27);
+        ctx.quadraticCurveTo(x + 39, y + 20, x + 31, y + 25);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "#e9c873";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x + 31, y + 24);
+        ctx.quadraticCurveTo(x + 40, y + 20, x + 48, y + 26);
+        ctx.stroke();
+
+        drawLeg(x + 53, Math.PI, true, "#9a5127");
+        drawLeg(x + 60, 0, true, "#81431f");
+        ctx.restore();
       }
 
       function drawCactus(obstacle) {
