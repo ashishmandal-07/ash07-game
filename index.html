@@ -221,6 +221,13 @@
       .controls button { flex: 1 1 calc(50% - 10px); min-height: 50px; padding-inline: 10px; }
     }
 
+    @media (max-width: 680px) and (orientation: portrait) {
+      body { min-height: 100vh; min-height: 100dvh; }
+      .game { min-height: calc(100vh - 28px); min-height: calc(100dvh - 28px); display: flex; flex-direction: column; }
+      .game-window { display: flex; flex: 1; min-height: 0; }
+      .game-window canvas { flex: 1; width: 100%; height: 100%; aspect-ratio: 9 / 16; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
     }
@@ -265,6 +272,11 @@
   <script>
     (() => {
       const canvas = document.getElementById("gameCanvas");
+      const portraitPhone = window.matchMedia("(max-width: 680px) and (orientation: portrait)").matches;
+      if (portraitPhone) {
+        canvas.width = 540;
+        canvas.height = 960;
+      }
       const ctx = canvas.getContext("2d");
       const scoreLabel = document.getElementById("score");
       const bestLabel = document.getElementById("best");
@@ -300,9 +312,9 @@
       let musicTimer = null;
       let musicIndex = 0;
       let clouds = [
-        { x: 120, y: 66, size: 1 },
-        { x: 500, y: 103, size: .72 },
-        { x: 780, y: 54, size: .85 }
+        { x: width * .13, y: 66, size: 1 },
+        { x: width * .52, y: 103, size: .72 },
+        { x: width * .81, y: 54, size: .85 }
       ];
       const runner = { x: 105, y: groundY - 82, width: 100, height: 82, velocityY: 0 };
 
