@@ -1,0 +1,129 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function owner(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    function validMode(mode) {
+      return mode in ['learning', 'letters', 'numbers'];
+    }
+
+    function validNickname(nickname) {
+      return nickname is string && nickname.size() >= 2 && nickname.size() <= 18;
+    }
+
+    function validProfile() {
+      return request.resource.data.keys().hasOnly([
+        'nickname', 'createdAt', 'updatedAt', 'bestScore', 'gamesPlayed', 'badges'
+      ])
+        && request.resource.data.keys().hasAll([
+          'nickname', 'createdAt', 'updatedAt', 'bestScore', 'gamesPlayed', 'badges'
+        ])
+        && validNickname(request.resource.data.nickname)
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt is timestamp
+        && request.resource.data.bestScore is int
+        && request.resource.data.bestScore >= 0
+        && request.resource.data.bestScore <= 100000000
+        && request.resource.data.gamesPlayed is int
+        && request.resource.data.gamesPlayed >= 0
+        && request.resource.data.gamesPlayed <= 10000000
+        && request.resource.data.badges is list
+        && request.resource.data.badges.size() <= 10;
+    }
+
+    function validLeaderboard() {
+      return request.resource.data.keys().hasOnly(['nickname', 'bestScore', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['nickname', 'bestScore', 'updatedAt'])
+        && validNickname(request.resource.data.nickname)
+        && request.resource.data.bestScore is int
+        && request.resource.data.bestScore >= 0
+        && request.resource.data.bestScore <= 100000000
+        && request.resource.data.updatedAt is timestamp;
+    }
+
+    match /profiles/{userId} {
+      allow read: if owner(userId);
+      allow create: if owner(userId)
+        && validProfile()
+        && request.resource.data.bestScore == 0
+        && request.resource.data.gamesPlayed == 0;
+      allow update: if owner(userId)
+        && validProfile()
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.bestScore >= resource.data.bestScore
+        && request.resource.data.gamesPlayed >= resource.data.gamesPlayed
+        && request.resource.data.gamesPlayed <= resource.data.gamesPlayed + 1;
+      allow delete: if false;
+
+      match /history/{entryId} {
+        allow read: if owner(userId);
+        allow create: if owner(userId)
+          && request.resource.data.keys().hasOnly(['score', 'mode', 'playedAt', 'roomCode'])
+          && request.resource.data.keys().hasAll(['score', 'mode', 'playedAt', 'roomCode'])
+          && request.resource.data.score is int
+          && request.resource.data.score >= 0
+          && request.resource.data.score <= 100000000
+          && validMode(request.resource.data.mode)
+          && request.resource.data.playedAt is timestamp
+          && request.resource.data.roomCode is string
+          && request.resource.data.roomCode.size() <= 8;
+        allow update, delete: if false;
+      }
+    }
+
+    match /leaderboard/{userId} {
+      allow read: if true;
+      allow create: if owner(userId) && validLeaderboard();
+      allow update: if owner(userId)
+        && validLeaderboard()
+        && request.resource.data.bestScore >= resource.data.bestScore;
+      allow delete: if false;
+    }
+
+    match /rooms/{roomId} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && roomId.matches('^[A-Z2-9]{8}$')
+        && request.resource.data.keys().hasOnly(['hostUid', 'status', 'mode', 'createdAt'])
+        && request.resource.data.keys().hasAll(['hostUid', 'status', 'mode', 'createdAt'])
+        && request.resource.data.hostUid == request.auth.uid
+        && request.resource.data.status == 'waiting'
+        && validMode(request.resource.data.mode)
+        && request.resource.data.createdAt is timestamp;
+      allow update: if signedIn()
+        && resource.data.hostUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['hostUid', 'status', 'mode', 'createdAt', 'startedAt'])
+        && request.resource.data.hostUid == resource.data.hostUid
+        && request.resource.data.mode == resource.data.mode
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.status in ['waiting', 'playing', 'closed']
+        && (!('startedAt' in request.resource.data) || request.resource.data.startedAt is timestamp);
+      allow delete: if false;
+
+      match /players/{playerUid} {
+        allow read: if signedIn();
+        allow create: if owner(playerUid)
+          && request.resource.data.keys().hasOnly(['nickname', 'score', 'joinedAt'])
+          && request.resource.data.keys().hasAll(['nickname', 'score', 'joinedAt'])
+          && validNickname(request.resource.data.nickname)
+          && request.resource.data.score == 0
+          && request.resource.data.joinedAt is timestamp;
+        allow update: if owner(playerUid)
+          && request.resource.data.keys().hasOnly(['nickname', 'score', 'joinedAt'])
+          && validNickname(request.resource.data.nickname)
+          && request.resource.data.score is int
+          && request.resource.data.score >= resource.data.score
+          && request.resource.data.score <= 100000000
+          && request.resource.data.joinedAt == resource.data.joinedAt;
+        allow delete: if owner(playerUid);
+      }
+    }
+  }
+}
