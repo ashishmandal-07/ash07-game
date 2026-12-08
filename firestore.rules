@@ -10,7 +10,7 @@ service cloud.firestore {
     }
 
     function validMode(mode) {
-      return mode in ['learning', 'letters', 'numbers'];
+      return mode in ['learning', 'letters', 'numbers', 'dino', 'space', 'ocean', 'jungle', 'candy', 'fruit', 'colors', 'shapes', 'math', 'vehicles', 'music', 'animals'];
     }
 
     function validNickname(nickname) {
