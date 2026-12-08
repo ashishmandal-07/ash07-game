@@ -346,7 +346,7 @@ async function initializePlayer(authedUser) {
   if (!existing.exists()) {
     const nickname = `Rider-${randomCode(4)}`;
     const createdAt = serverTimestamp();
-    await setDoc(profileRef, { nickname, createdAt, updatedAt: createdAt, bestScore: 0, gamesPlayed: 0, badges: [] });
+    await setDoc(profileRef, { nickname, createdAt, updatedAt: createdAt, bestScore: 0, gamesPlayed: 0, badges: [] }); profile = { nickname, bestScore: 0, gamesPlayed: 0, badges: [] }; renderProfile();
   } else {
     profile = existing.data();
     renderProfile();
