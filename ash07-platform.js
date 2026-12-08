@@ -27,7 +27,7 @@ style.textContent = `
 .ash-hub{display:grid;gap:14px;margin:0 0 22px}.ash-row{display:grid;grid-template-columns:1.05fr .95fr;gap:14px}
 .ash-panel{min-width:0;padding:18px;border:1px solid #ffffff18;border-radius:18px;background:linear-gradient(145deg,#182742,#111b30 72%)}
 .ash-profile{display:flex;align-items:center;gap:14px}.ash-avatar{display:grid;place-items:center;flex:none;width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,#66e3c4,#60a5fa);color:#08221e;font-size:1.35rem;font-weight:900}
-.ash-title{margin:0;color:#9eb0cf;font-size:.7rem;font-weight:850;letter-spacing:.13em;text-transform:uppercase}.ash-name{margin:3px 0 0;font-size:1.12rem;font-weight:850}.ash-id{margin:4px 0 0;color:#9aabc7;font-size:.76rem}.ash-id code{color:#66e3c4}
+.ash-title{margin:0;color:#9eb0cf;font-size:.7rem;font-weight:850;letter-spacing:.13em;text-transform:uppercase}.ash-name{margin:3px 0 0;font-size:1.12rem;font-weight:850}.ash-id{margin:4px 0 0;color:#9aabc7;font-size:.76rem}.ash-id code{color:#66e3c4;overflow-wrap:anywhere}
 .ash-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}.ash-stat{padding:10px;border:1px solid #ffffff14;border-radius:12px;background:#ffffff06}.ash-stat small{display:block;color:#9aabc7;font-size:.66rem;font-weight:800;letter-spacing:.08em}.ash-stat strong{display:block;margin-top:4px;font-size:1.05rem}
 .ash-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;font-size:1rem}.ash-modes{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.ash-mode{display:flex;min-height:84px;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:12px;border:1px solid #ffffff18;border-radius:13px;background:#ffffff07;color:#f5f7ff;text-align:left}.ash-mode strong{font-size:.85rem}.ash-mode small{color:#a7b7d1;font-size:.73rem}.ash-mode[aria-pressed=true]{border-color:#66e3c4;background:#66e3c416;box-shadow:inset 0 0 0 1px #66e3c455}
 .ash-room-controls{display:flex;flex-wrap:wrap;gap:8px}.ash-room-controls input,.ash-name-input{min-width:0;min-height:42px;padding:0 11px;border:1px solid #ffffff24;border-radius:10px;background:#0b1222;color:#fff;font:inherit}.ash-room-controls input{flex:1}.ash-room{margin-top:12px;padding:12px;border-radius:12px;background:#ffffff07}.ash-room-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}.ash-room-code{font-size:1.1rem;font-weight:900;letter-spacing:.12em;color:#ffd36e}.ash-room-status,.ash-muted{color:#a7b7d1;font-size:.82rem}.ash-list{display:grid;gap:6px;margin:10px 0 0;padding:0;list-style:none}.ash-list li{display:flex;justify-content:space-between;gap:8px;color:#e8eefb;font-size:.82rem}.ash-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.ash-badge{padding:5px 8px;border:1px solid #ffd36e55;border-radius:99px;background:#ffd36e12;color:#ffe29b;font-size:.7rem;font-weight:800}.ash-edit{display:flex;gap:7px;align-items:center}.ash-name-input{width:min(170px,45vw);min-height:36px;font-size:.8rem}.ash-msg{min-height:1.25em;margin:4px 2px 0;color:#a7b7d1;font-size:.8rem}.ash-hidden{display:none!important}.ash-hub button{min-height:40px;padding:0 12px;border-radius:10px;font-size:.78rem}.ash-hub button:disabled{opacity:.5;cursor:not-allowed}.ash-hub button:focus-visible,.ash-hub input:focus-visible{outline:3px solid #ffd36e;outline-offset:2px}
@@ -93,7 +93,7 @@ function renderProfile() {
   if (!profile || !user) return;
   $("#ashNickname").textContent = profile.nickname;
   $("#ashAvatar").textContent = Array.from(profile.nickname)[0].toUpperCase();
-  $("#ashPlayerId").textContent = user.uid.slice(0, 8).toUpperCase();
+  $("#ashPlayerId").textContent = user.uid.toUpperCase();
   $("#ashBest").textContent = String(profile.bestScore || 0);
   $("#ashGames").textContent = String(profile.gamesPlayed || 0);
   const badges = $("#ashBadges");
@@ -341,7 +341,7 @@ async function saveGameResult(event) {
 async function initializePlayer(authedUser) {
   user = authedUser;
   profileRef = doc(db, "profiles", user.uid);
-  $("#ashPlayerId").textContent = user.uid.slice(0, 8).toUpperCase();
+  $("#ashPlayerId").textContent = user.uid.toUpperCase();
   const existing = await getDoc(profileRef);
   if (!existing.exists()) {
     const nickname = `Rider-${randomCode(4)}`;
