@@ -280,7 +280,7 @@
       const width = canvas.width;
       const height = canvas.height;
       const groundY = 262;
-      const learningSequence = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", ...Array.from({ length: 100 }, (_, index) => String(index + 1))];
+      const modeParam = new URLSearchParams(location.search).get("mode");       const currentMode = ["learning", "letters", "numbers"].includes(modeParam) ? modeParam : "learning";       const numberSequence = Array.from({ length: 100 }, (_, index) => String(index + 1));       const learningSequence = currentMode === "letters" ? [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"] : currentMode === "numbers" ? numberSequence : [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", ...numberSequence];
       let state = "ready";
       let score = 0;
       let best = 0;
@@ -401,7 +401,7 @@
         jumpButton.classList.remove("primary");
         pauseButton.textContent = "Pause";
         stopMusic();
-        announce("Game over. Your score is " + finalScore + ". Press Play again to restart.");
+        announce("Game over. Your score is " + finalScore + ". Press Play again to restart."); window.dispatchEvent(new CustomEvent("ash07:gameover", { detail: { score: finalScore, mode: currentMode } }));
         if (newRecord && saveBestScore(best)) announce("New high score: " + best + ". Saved on this device.");
         playTone(196, .28, "sine", .04);
       }
@@ -951,5 +951,5 @@
       requestAnimationFrame(frame);
     })();
   </script>
-</body>
+<script type="module" src="./ash07-platform.js"></script> </body>
 </html>
