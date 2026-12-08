@@ -1,4 +1,4 @@
-const CACHE_NAME = "ash07-shell-v7";
+const CACHE_NAME = "ash07-shell-v8";
 const BASE_URL = new URL("./", self.registration.scope);
 const APP_SHELL = [
   BASE_URL.href,
