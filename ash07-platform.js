@@ -17,10 +17,10 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
-const validModes = new Set(["learning", "letters", "numbers"]);
+const modeCatalog = window.ASH07_MODES; const validModes = new Set(Object.keys(modeCatalog));
 const params = new URLSearchParams(location.search);
 const currentMode = validModes.has(params.get("mode")) ? params.get("mode") : "learning";
-const modeNames = { learning: "Learning Run", letters: "Alphabet Run", numbers: "Number Sprint" };
+const modeNames = Object.fromEntries(Object.entries(modeCatalog).map(([id, mode]) => [id, mode.name]));
 const roomAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const style = document.createElement("style");
 style.textContent = `
@@ -52,12 +52,12 @@ hub.innerHTML = `
       <p class="ash-msg" id="ashMessage" role="status" aria-live="polite">Connecting to player services…</p>
     </section>
   </div>
-  <section class="ash-panel" aria-labelledby="ash-modes-heading"><h2 class="ash-heading" id="ash-modes-heading">Choose your game</h2><div class="ash-modes"><button class="ash-mode" data-mode="learning" type="button"><strong>Learning Run</strong><small>A–Z, then 1–100</small></button><button class="ash-mode" data-mode="letters" type="button"><strong>Alphabet Run</strong><small>Letters A–Z</small></button><button class="ash-mode" data-mode="numbers" type="button"><strong>Number Sprint</strong><small>Numbers 1–100</small></button></div></section>
+  <section class="ash-panel" aria-labelledby="ash-modes-heading"><h2 class="ash-heading" id="ash-modes-heading">Choose your game</h2><div class="ash-modes" id="ashModes"><button class="ash-mode" data-mode="learning" type="button"><strong>Learning Run</strong><small>A–Z, then 1–100</small></button><button class="ash-mode" data-mode="letters" type="button"><strong>Alphabet Run</strong><small>Letters A–Z</small></button><button class="ash-mode" data-mode="numbers" type="button"><strong>Number Sprint</strong><small>Numbers 1–100</small></button></div></section>
   <div class="ash-row"><section class="ash-panel"><h2 class="ash-heading">Recent games</h2><ul class="ash-list" id="ashHistory"><li class="ash-muted">Your saved game history will appear here.</li></ul></section><section class="ash-panel"><h2 class="ash-heading">Top players <span class="ash-muted">Best scores</span></h2><ol class="ash-list" id="ashLeaderboard"><li class="ash-muted">Loading ranks…</li></ol></section></div>
 `;
-document.querySelector(".topbar").insertAdjacentElement("afterend", hub);
+const sidebar = document.getElementById("gameSidebar"); sidebar.append(hub, document.querySelector(".controls"), document.getElementById("installHint"), document.querySelector(".instructions"));
 
-const $ = (selector) => hub.querySelector(selector);
+const $ = (selector) => hub.querySelector(selector); const modesContainer = $("#ashModes"); for (const [modeId, mode] of Object.entries(modeCatalog)) { if (modesContainer.querySelector(`[data-mode="${modeId}"]`)) continue; const button = document.createElement("button"); button.type = "button"; button.className = "ash-mode"; button.dataset.mode = modeId; const title = document.createElement("strong"); title.textContent = mode.name; const caption = document.createElement("small"); caption.textContent = mode.caption; button.append(title, caption); modesContainer.append(button); } const menuToggle = document.getElementById("menuToggle"); const setSidebarOpen = (open) => { sidebar.classList.toggle("open", open); menuToggle.setAttribute("aria-expanded", String(open)); }; menuToggle.addEventListener("click", () => setSidebarOpen(!sidebar.classList.contains("open"))); document.addEventListener("click", (event) => { if (!sidebar.contains(event.target) && !menuToggle.contains(event.target)) setSidebarOpen(false); }); document.addEventListener("keydown", (event) => { if (event.key === "Escape") setSidebarOpen(false); });
 const message = $("#ashMessage");
 const setMessage = (text) => { message.textContent = text; };
 const roomCodeFor = (uid, code) => doc(db, "rooms", code, "players", uid);
@@ -385,12 +385,12 @@ $("#ashStartRoom").addEventListener("click", async () => {
 $("#ashLeaveRoom").addEventListener("click", leaveRoom);
 hub.querySelectorAll("[data-mode]").forEach((button) => {
   button.setAttribute("aria-pressed", String(button.dataset.mode === currentMode));
-  button.addEventListener("click", () => setMode(button.dataset.mode));
+  button.addEventListener("click", () => { setSidebarOpen(false); setMode(button.dataset.mode); });
 });
 const eyebrow = document.querySelector(".eyebrow");
 const learningNote = document.querySelector(".learning-note");
 if (eyebrow) eyebrow.textContent = `ash07 · ${modeLabel(currentMode)}`;
-if (learningNote) learningNote.textContent = currentMode === "letters" ? "Jump each letter from A to Z!" : currentMode === "numbers" ? "Count and jump through 1 to 100!" : "Jump each big letter, then count to 100!";
+if (learningNote) learningNote.textContent = modeCatalog[currentMode].caption;
 window.addEventListener("ash07:gameover", saveGameResult);
 onAuthStateChanged(auth, (authedUser) => {
   if (authedUser) initializePlayer(authedUser).catch((error) => setMessage(`Profile setup failed: ${error.message}`));
