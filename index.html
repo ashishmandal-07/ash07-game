@@ -114,7 +114,7 @@
       display: block;
       width: 100%;
       height: auto;
-      aspect-ratio: 900 / 320;
+      aspect-ratio: 16 / 9;
       touch-action: manipulation;
       cursor: pointer;
     }
@@ -241,7 +241,7 @@
     </header>
 
     <div class="game-window">
-      <canvas id="gameCanvas" width="900" height="320" aria-label="ash07 horse runner. Jump over big letter cards from A to Z, then number cards from 1 to 100." role="img"></canvas>
+      <canvas id="gameCanvas" width="960" height="540" aria-label="ash07 horse runner. Jump over big letter cards from A to Z, then number cards from 1 to 100." role="img"></canvas>
     </div>
 
     <div class="controls" aria-label="Game controls">
@@ -256,7 +256,7 @@
     <p class="install-hint" id="installHint">Android/Chrome: tap Install app or use ⋮ → Install app. iPhone/iPad: Share → Add to Home Screen.</p>
 
     <div class="instructions">
-      <p class="learning-note">Jump each big letter, then count to 100!</p>
+      <p class="learning-note">Tap anywhere to jump! Jump each big letter, then count to 100!</p>
       <p class="offline-note">Runs offline · No downloads</p>
     </div>
     <p class="sr-only" id="gameStatus" aria-live="polite">Ready to play. Press Start game to begin.</p>
@@ -279,7 +279,7 @@
 
       const width = canvas.width;
       const height = canvas.height;
-      const groundY = 262;
+      const groundY = height - 58;
       const modeParam = new URLSearchParams(location.search).get("mode"); const numberSequence = Array.from({ length: 100 }, (_, index) => String(index + 1)); const lettersSequence = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"]; const modeCatalog = { learning: { name: "Learning Run", caption: "A-Z then 1-100", badge: "LEARN", sequence: [...lettersSequence, ...numberSequence], colors: ["#45b79c", "#e8ae43"], sky: ["#e5f8f2", "#c8eee2"], hill: "#b4e4d7", ground: "#86cbb9", accent: "#569f91" }, letters: { name: "Alphabet Run", caption: "Letters from A to Z", badge: "ABC", sequence: lettersSequence, colors: ["#5a9df0", "#55cbb2"], sky: ["#e8f4ff", "#d0e7ff"], hill: "#b8d7f4", ground: "#82bce8", accent: "#548ec2" }, numbers: { name: "Number Sprint", caption: "Numbers from 1 to 100", badge: "COUNT", sequence: numberSequence, colors: ["#a879ec", "#e5a84b"], sky: ["#f0e9ff", "#ddd0ff"], hill: "#d4c3f4", ground: "#a991dc", accent: "#7b66bb" }, dino: { name: "Dino Dash", caption: "Race through dinosaur valley", badge: "DINO", sequence: ["EGG", "DINO", "ROAR", "FOSSIL", "CLAW", "TAIL"], colors: ["#5abf79", "#a5cf4b"], sky: ["#e8f5d9", "#cbe8a8"], hill: "#bbd88f", ground: "#82b567", accent: "#568b49" }, space: { name: "Space Explorer", caption: "Hop across the stars", badge: "SPACE", sequence: ["STAR", "MOON", "MARS", "COMET", "ALIEN", "ROCKET"], colors: ["#8169e8", "#42b9d1"], sky: ["#e5e8ff", "#c9d2ff"], hill: "#b1b7ed", ground: "#7e86c8", accent: "#555ea5" }, ocean: { name: "Ocean Splash", caption: "Explore the deep blue sea", badge: "OCEAN", sequence: ["WAVE", "FISH", "CORAL", "SHELL", "DOLPHIN", "WHALE"], colors: ["#36a9d6", "#38c8b3"], sky: ["#dcf7ff", "#b8e9f4"], hill: "#a6dfea", ground: "#68bfd1", accent: "#3796ab" }, jungle: { name: "Jungle Trail", caption: "Find friends in the jungle", badge: "JUNGLE", sequence: ["LEAF", "TIGER", "MONKEY", "VINE", "PARROT", "RIVER"], colors: ["#55b96a", "#edb94e"], sky: ["#e7f7d8", "#c7e8ba"], hill: "#add693", ground: "#75b36d", accent: "#46814e" }, candy: { name: "Candy Quest", caption: "A sweet and colorful race", badge: "CANDY", sequence: ["GUM", "LOLLY", "JELLY", "CANDY", "COOKIE", "DONUT"], colors: ["#f071b0", "#9b79e8"], sky: ["#fff0f8", "#f6d8ed"], hill: "#f0c1df", ground: "#dc91c5", accent: "#b968a1" }, fruit: { name: "Fruit Frenzy", caption: "Collect your favorite fruits", badge: "FRUIT", sequence: ["APPLE", "MANGO", "GRAPE", "PEACH", "LEMON", "BERRY"], colors: ["#ee6c63", "#efb943"], sky: ["#fff3dc", "#ffe0c8"], hill: "#f5d2a4", ground: "#dcaa70", accent: "#b77a4f" }, colors: { name: "Color Pop", caption: "Meet the colors as you run", badge: "COLORS", sequence: ["RED", "BLUE", "GREEN", "YELLOW", "PURPLE", "ORANGE"], colors: ["#f05f69", "#548ff0", "#54bd78", "#edc94c"], sky: ["#fff1e9", "#f8e2d5"], hill: "#edd2bd", ground: "#dba982", accent: "#b67e61" }, shapes: { name: "Shape Shift", caption: "Discover shapes on the trail", badge: "SHAPES", sequence: ["CIRCLE", "SQUARE", "TRIANGLE", "STAR", "HEART", "DIAMOND"], colors: ["#538dec", "#e66ba2"], sky: ["#e8f2ff", "#d4e4ff"], hill: "#bfd3f0", ground: "#90add7", accent: "#657fae" }, math: { name: "Math Mountain", caption: "Solve easy sums as you run", badge: "MATH", sequence: ["2+1", "3+2", "4+4", "5+5", "6+3", "8+2"], colors: ["#eaa63f", "#52b9a2"], sky: ["#fff4d9", "#f9e3b1"], hill: "#ecd19a", ground: "#d0ad66", accent: "#a8864b" }, vehicles: { name: "Vehicle Voyage", caption: "Travel by land, sea, and air", badge: "TRAVEL", sequence: ["CAR", "BUS", "TRAIN", "BIKE", "BOAT", "PLANE"], colors: ["#498fe5", "#ecaa44"], sky: ["#e7f3ff", "#cce2f8"], hill: "#bad4e8", ground: "#83b1d0", accent: "#5c8ca9" }, music: { name: "Music Meadow", caption: "Follow the rhythm and notes", badge: "MUSIC", sequence: ["NOTE", "DRUM", "PIANO", "BEAT", "FLUTE", "GUITAR"], colors: ["#9c71dc", "#e270a2"], sky: ["#f4eaff", "#e5d7fa"], hill: "#d2bee9", ground: "#a98acb", accent: "#80649f" }, animals: { name: "Animal Adventure", caption: "Meet friendly animal friends", badge: "ANIMALS", sequence: ["LION", "ZEBRA", "PANDA", "KOALA", "TURTLE", "RABBIT"], colors: ["#64ad75", "#d6a64c"], sky: ["#eef6df", "#dcecc7"], hill: "#c5dba5", ground: "#94bd75", accent: "#688d57" } }; window.ASH07_MODES = modeCatalog; const currentMode = Object.prototype.hasOwnProperty.call(modeCatalog, modeParam) ? modeParam : "learning"; const activeMode = modeCatalog[currentMode]; const learningSequence = activeMode.sequence;
       let state = "ready";
       let score = 0;
@@ -879,6 +879,11 @@
       document.getElementById("restartButton").addEventListener("click", startGame);
       soundButton.addEventListener("click", toggleSound);
       canvas.addEventListener("pointerdown", jump);
+      document.addEventListener("pointerdown", (event) => {
+        if (event.pointerType !== "touch" || !event.isPrimary || event.button !== 0 || event.target === canvas) return;
+        if (event.target instanceof Element && event.target.closest("button, a, input, textarea, select, [contenteditable='true'], .game-sidebar")) return;
+        jump();
+      }, { passive: true });
       window.addEventListener("pagehide", stopMusic);
 
       const isInstalled = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
