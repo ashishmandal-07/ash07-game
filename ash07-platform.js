@@ -387,7 +387,7 @@ hub.querySelectorAll("[data-mode]").forEach((button) => {
   button.setAttribute("aria-pressed", String(button.dataset.mode === currentMode));
   button.addEventListener("click", () => { setSidebarOpen(false); setMode(button.dataset.mode); });
 });
-const eyebrow = document.querySelector(".eyebrow");
+const gameCanvas = document.getElementById("gameCanvas"); gameCanvas.setAttribute("aria-label", "ash07 horse runner. " + modeCatalog[currentMode].caption + ". Jump over each themed card."); const eyebrow = document.querySelector(".eyebrow");
 const learningNote = document.querySelector(".learning-note");
 if (eyebrow) eyebrow.textContent = `ash07 · ${modeLabel(currentMode)}`;
 if (learningNote) learningNote.textContent = modeCatalog[currentMode].caption;
