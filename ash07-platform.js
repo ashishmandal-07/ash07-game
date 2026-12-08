@@ -390,7 +390,7 @@ hub.querySelectorAll("[data-mode]").forEach((button) => {
 const gameCanvas = document.getElementById("gameCanvas"); gameCanvas.setAttribute("aria-label", "ash07 horse runner. " + modeCatalog[currentMode].caption + ". Jump over each themed card."); const eyebrow = document.querySelector(".eyebrow");
 const learningNote = document.querySelector(".learning-note");
 if (eyebrow) eyebrow.textContent = `ash07 · ${modeLabel(currentMode)}`;
-if (learningNote) learningNote.textContent = modeCatalog[currentMode].caption;
+if (learningNote) learningNote.textContent = `${modeCatalog[currentMode].caption} · Tap the screen to jump`;
 window.addEventListener("ash07:gameover", saveGameResult);
 onAuthStateChanged(auth, (authedUser) => {
   if (authedUser) initializePlayer(authedUser).catch((error) => setMessage(`Profile setup failed: ${error.message}`));
